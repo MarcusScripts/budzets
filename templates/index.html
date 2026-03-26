@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Budžeta plānotājs{% endblock %}
+
+{% block content %}
+<section class="hero hero-dashboard" data-reveal>
+    <div class="hero-copy-wrap">
+        <p class="eyebrow">Budžeta pārskats</p>
+        <h1>Viss vienuviet.</h1>
+        <p class="hero-copy">Ienākumi, izdevumi, bilance un pēdējo dienu dinamika vienā skaidrā skatā.</p>
+        <div class="hero-actions">
+            <a class="primary-button" href="#pievienot-formu">Pievienot ierakstu</a>
+            <a class="secondary-button" href="{{ url_for('bilance') }}">Atvērt bilanci</a>
+        </div>
+    </div>
+
+    <div class="hero-summary" data-reveal>
+        <span>Kopējā bilance</span>
+        <strong class="{{ 'text-income' if all_summary.balance >= 0 else 'text-expense' }}">{{ all_summary.balance | currency }}</strong>
+        <small>{{ all_summary.count }} ieraksti saglabāti CSV failā</small>
+    </div>
+</section>
+
+<section class="metrics-grid" data-reveal>
+    <article class="metric-card">
+        <span>Ienākumi</span>
+        <strong>{{ all_summary.income | currency }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Izdevumi</span>
+        <strong>{{ all_summary.expenses | currency }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Filtrētā bilance</span>
+        <strong class="{{ 'text-income' if summary.balance >= 0 else 'text-expense' }}">{{ summary.balance | currency }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Pēdējie ieraksti</span>
+        <strong data-countup="{{ all_summary.count }}">{{ all_summary.count }}</strong>
+    </article>
+</section>
+
+<section class="charts-grid" data-reveal>
+    <article class="panel chart-panel chart-panel-wide">
+        <div class="panel-heading">
+            <p class="eyebrow">7 dienu dinamika</p>
+            <h2>Naudas plūsma</h2>
+            <p>Ienākumu un izdevumu salīdzinājums pa dienām.</p>
+        </div>
+        <div
+            class="chart chart-line"
+            data-chart="line"
+            data-labels='{{ chart_data.series.labels | tojson }}'
+            data-income='{{ chart_data.series.income | tojson }}'
+            data-expenses='{{ chart_data.series.expenses | tojson }}'
+        ></div>
+    </article>
+
+    <article class="panel chart-panel">
+        <div class="panel-heading">
+            <p class="eyebrow">Sadalījums</p>
+            <h2>Bilances proporcija</h2>
+            <p>Ienākumu un izdevumu attiecība.</p>
+        </div>
+        <div
+            class="chart chart-donut"
+            data-chart="donut"
+            data-income="{{ chart_data.distribution.income }}"
+            data-expenses="{{ chart_data.distribution.expenses }}"
+        ></div>
+    </article>
+
+    <article class="panel chart-panel">
+        <div class="panel-heading">
+            <p class="eyebrow">Izdevumu grupas</p>
+            <h2>Lielākie posteņi</h2>
+            <p>Top 5 pēc apraksta.</p>
+        </div>
+        <div
+            class="chart chart-bars"
+            data-chart="bars"
+            data-labels='{{ chart_data.categories.labels | tojson }}'
+            data-values='{{ chart_data.categories.amounts | tojson }}'
+        ></div>
+    </article>
+</section>
+
+<section class="layout-grid">
+    <article class="panel form-panel" id="pievienot-formu" data-reveal>
+        <div class="panel-heading">
+            <p class="eyebrow">Jauns ieraksts</p>
+            <h2>Pievienot ierakstu</h2>
+            <p>Aizpildi laukus un saglabā izmaiņas.</p>
+        </div>
+
+        <form class="budget-form" method="post" action="{{ url_for('pievienot') }}">
+            <label>
+                <span>Tips</span>
+                <select name="tips" required>
+                    <option value="Ienakums">Ienākums</option>
+                    <option value="Izdevums">Izdevums</option>
+                </select>
+            </label>
+            <label>
+                <span>Summa</span>
+                <input type="number" name="summa" step="0.01" min="0.01" placeholder="1250.50" required>
+            </label>
+            <label>
+                <span>Datums</span>
+                <input type="date" name="datums" value="{{ today }}" required>
+            </label>
+            <label>
+                <span>Apraksts</span>
+                <input type="text" name="apraksts" maxlength="120" placeholder="Alga, pārtika, internets..." required>
+            </label>
+            <button class="primary-button" type="submit">Saglabāt</button>
+        </form>
+    </article>
+
+    <article class="panel list-panel" data-reveal>
+        <div class="panel-heading panel-heading-split">
+            <div>
+                <p class="eyebrow">Ieraksti</p>
+                <h2>Saraksts</h2>
+                <p>Filtrēšana pēc tipa vai teksta.</p>
+            </div>
+            <div class="mini-summary">
+                <span>Bilance filtrā</span>
+                <strong class="{{ 'text-income' if summary.balance >= 0 else 'text-expense' }}">{{ summary.balance | currency }}</strong>
+            </div>
+        </div>
+
+        <form class="filters" method="get" action="{{ url_for('index') }}">
+            <label>
+                <span>Tips</span>
+                <select name="tips">
+                    <option value="">Visi ieraksti</option>
+                    <option value="Ienakums" {% if filter_type == 'Ienakums' %}selected{% endif %}>Tikai ienākumi</option>
+                    <option value="Izdevums" {% if filter_type == 'Izdevums' %}selected{% endif %}>Tikai izdevumi</option>
+                </select>
+            </label>
+            <label>
+                <span>Meklēt</span>
+                <input type="text" name="meklet" value="{{ search }}" placeholder="Apraksts vai datums">
+            </label>
+            <button class="secondary-button" type="submit">Pielietot</button>
+        </form>
+
+        <div class="results-summary">
+            <span>Ienākumi: <strong>{{ summary.income | currency }}</strong></span>
+            <span>Izdevumi: <strong>{{ summary.expenses | currency }}</strong></span>
+            <span>Bilance: <strong>{{ summary.balance | currency }}</strong></span>
+        </div>
+
+        {% if entries %}
+            <div class="table-wrap data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Datums</th>
+                            <th>Tips</th>
+                            <th>Apraksts</th>
+                            <th>Summa</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                            <tr>
+                                <td>{{ entry.date }}</td>
+                                <td>
+                                    <span class="badge {{ 'badge-income' if entry.type == 'Ienakums' else 'badge-expense' }}">
+                                        {{ 'Ienākums' if entry.type == 'Ienakums' else 'Izdevums' }}
+                                    </span>
+                                </td>
+                                <td>{{ entry.description }}</td>
+                                <td class="{{ 'text-income' if entry.type == 'Ienakums' else 'text-expense' }}">{{ entry.amount | currency }}</td>
+                                <td>
+                                    <form method="post" action="{{ url_for('dzest', entry_id=entry.id) }}">
+                                        <button class="danger-button" type="submit">Dzēst</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>Nav atrastu ierakstu</h3>
+                <p>Notīri filtrus vai pievieno jaunu ierakstu.</p>
+            </div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="panel compact-panel" data-reveal>
+    <div class="panel-heading">
+        <p class="eyebrow">Pēdējie ieraksti</p>
+        <h2>Ātrs pārskats</h2>
+    </div>
+    <div class="quick-list">
+        {% if recent_entries %}
+            {% for entry in recent_entries %}
+                <div class="quick-list-item">
+                    <div>
+                        <strong>{{ entry.description }}</strong>
+                        <span>{{ entry.date }}</span>
+                    </div>
+                    <b class="{{ 'text-income' if entry.type == 'Ienakums' else 'text-expense' }}">{{ entry.amount | currency }}</b>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="plain-empty">Ierakstu vēl nav.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

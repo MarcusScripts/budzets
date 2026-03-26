@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Budžeta plānotājs{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="topbar" data-reveal>
+            <a class="brand" href="{{ url_for('index') }}">
+                <span class="brand-mark">BP</span>
+                <span>
+                    <strong>Budžeta plānotājs</strong>
+                    <small>Finanšu uzskaite</small>
+                </span>
+            </a>
+            <nav class="nav-links">
+                <a href="{{ url_for('index') }}">Pārskats</a>
+                <a href="{{ url_for('bilance') }}">Bilance</a>
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <section class="flash-stack" aria-label="Paziņojumi" data-reveal>
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

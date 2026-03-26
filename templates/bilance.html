@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Bilance{% endblock %}
+
+{% block content %}
+<section class="hero hero-compact" data-reveal>
+    <div class="hero-copy-wrap">
+        <p class="eyebrow">Bilance</p>
+        <h1>Detalizēts pārskats.</h1>
+        <p class="hero-copy">Kopsavilkums par rezultātu, sadalījumu un lielākajiem izdevumu posteņiem.</p>
+    </div>
+    <div class="hero-summary">
+        <span>Kopējā bilance</span>
+        <strong class="{{ 'text-income' if summary.balance >= 0 else 'text-expense' }}">{{ summary.balance | currency }}</strong>
+        <small>Ienākumi {{ summary.income | currency }} · Izdevumi {{ summary.expenses | currency }}</small>
+    </div>
+</section>
+
+<section class="metrics-grid" data-reveal>
+    <article class="metric-card">
+        <span>Ienākumi</span>
+        <strong>{{ summary.income | currency }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Izdevumi</span>
+        <strong>{{ summary.expenses | currency }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Bilance</span>
+        <strong class="{{ 'text-income' if summary.balance >= 0 else 'text-expense' }}">{{ summary.balance | currency }}</strong>
+    </article>
+</section>
+
+<section class="charts-grid charts-grid-balance" data-reveal>
+    <article class="panel chart-panel">
+        <div class="panel-heading">
+            <p class="eyebrow">Sadalījums</p>
+            <h2>Bilances proporcija</h2>
+        </div>
+        <div
+            class="chart chart-donut"
+            data-chart="donut"
+            data-income="{{ chart_data.distribution.income }}"
+            data-expenses="{{ chart_data.distribution.expenses }}"
+        ></div>
+    </article>
+
+    <article class="panel chart-panel chart-panel-wide">
+        <div class="panel-heading">
+            <p class="eyebrow">7 dienas</p>
+            <h2>Naudas plūsma</h2>
+        </div>
+        <div
+            class="chart chart-line"
+            data-chart="line"
+            data-labels='{{ chart_data.series.labels | tojson }}'
+            data-income='{{ chart_data.series.income | tojson }}'
+            data-expenses='{{ chart_data.series.expenses | tojson }}'
+        ></div>
+    </article>
+</section>
+
+<section class="split-panels">
+    <article class="panel" data-reveal>
+        <div class="panel-heading">
+            <p class="eyebrow">Ienākumi</p>
+            <h2>Saraksts</h2>
+        </div>
+        {% if income_entries %}
+            <ul class="entry-list">
+                {% for entry in income_entries %}
+                    <li>
+                        <div>
+                            <strong>{{ entry.description }}</strong>
+                            <span>{{ entry.date }}</span>
+                        </div>
+                        <b class="text-income">{{ entry.amount | currency }}</b>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="plain-empty">Ienākumu ierakstu vēl nav.</p>
+        {% endif %}
+    </article>
+
+    <article class="panel" data-reveal>
+        <div class="panel-heading">
+            <p class="eyebrow">Izdevumi</p>
+            <h2>Saraksts</h2>
+        </div>
+        {% if expense_entries %}
+            <ul class="entry-list">
+                {% for entry in expense_entries %}
+                    <li>
+                        <div>
+                            <strong>{{ entry.description }}</strong>
+                            <span>{{ entry.date }}</span>
+                        </div>
+                        <b class="text-expense">{{ entry.amount | currency }}</b>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="plain-empty">Izdevumu ierakstu vēl nav.</p>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}
